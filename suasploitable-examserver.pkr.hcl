@@ -1,3 +1,11 @@
+packer {
+  required_plugins {
+    qemu = {
+      version = ">= 1.0.0"
+      source  = "github.com/hashicorp/qemu"
+    }
+  }
+}
 variable "ssh_pswd" {
   type    = string
   default = "vagrant"
