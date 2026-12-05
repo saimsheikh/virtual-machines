@@ -21,4 +21,5 @@ files/pushExam.sh
 
 # Generated certificates for CA and servers
 files/ca/suaseclab.de.*
-files/ca/suasploitable_ca.*
+files/ca/suasploitable_ca.*build-stage2-privesc/
+build-stage2-privesc/
