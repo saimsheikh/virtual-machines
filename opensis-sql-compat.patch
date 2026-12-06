@@ -1,0 +1,22 @@
+diff --git a/install/OpensisProcsMysqlInc.sql b/install/OpensisProcsMysqlInc.sql
+index 60bc60a..d5c4a8c 100644
+--- a/install/OpensisProcsMysqlInc.sql
++++ b/install/OpensisProcsMysqlInc.sql
+@@ -790,9 +790,7 @@ DELIMITER ;
+ -- EVENT: SET EVENT SCHEDULER ON TEMPORARILY. TO DO IT PERMANENTLY, YOU NEED TO SET THE MYSQL CONFIG
+ --
+
+-SET @@GLOBAL.event_scheduler = ON;
+-SET GLOBAL log_bin_trust_function_creators = 1;
+-SET @@GLOBAL.SQL_MODE = "NO_ENGINE_SUBSTITUTION";
++SET SESSION SQL_MODE = "NO_ENGINE_SUBSTITUTION";
+
+ --
+ -- EVENT: ES_HANDLER_MISSING_ATTENDANCE
+@@ -816,4 +814,4 @@ ON SCHEDULE
+     EVERY 1 DAY
+     STARTS DATE_FORMAT(CURDATE(), "%Y-%m-%d 00:00:00") + INTERVAL 1 DAY
+ DO
+-    CALL EXEC_TEACHER_REASSIGNMENT();
+\ No newline at end of file
++    CALL EXEC_TEACHER_REASSIGNMENT();
