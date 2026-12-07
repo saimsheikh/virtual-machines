@@ -1,8 +1,28 @@
 #!/bin/bash
 set -euo pipefail
 
-# Initialize SUASecLab flags file
-: > /tmp/flags.txt
+# Initialize SUASecLab Stage 1 flag
+STAGE1_FLAG="FLAG{opensis_stage1_initial_access}"
+
+install -m 644 /dev/null /tmp/flags.txt
+echo "$STAGE1_FLAG" > /tmp/flags.txt
+
+cat > /etc/systemd/system/opensis-stage1-flag.service <<EOF
+[Unit]
+Description=Create SUASecLab Stage 1 flag
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo "$STAGE1_FLAG" > /tmp/flags.txt'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable opensis-stage1-flag.service
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -85,6 +105,7 @@ cat > "$OPENSIS_DIR/Data.php" <<EOF
 \$DatabaseName = '${DB_NAME}';
 \$DatabaseServer = 'localhost';
 \$DatabasePort = '3306';
+\$DatabaseType = 'mysqli';
 ?>
 EOF
 

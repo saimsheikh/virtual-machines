@@ -5,7 +5,7 @@ variable "ssh_password" {
 
 variable "output_directory" {
   type    = string
-  default = "build-opensis-validation"
+  default = "build-opensis-validation-3"
 }
 
 # Some sources:
