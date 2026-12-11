@@ -59,7 +59,9 @@ build {
   provisioner "shell" {
     execute_command = "echo 'packer' | sudo -S env {{ .Vars }} {{ .Path }}"
     scripts = [
-      "scripts/environments/suasploitable-examserver.sh"
+      "scripts/environments/suasploitable-examserver.sh",
+      "scripts/environments/suasploitable-examserver-portal.sh"
+
     ]
   }
 
