@@ -8,7 +8,7 @@ DB_PSWD="dbpass123"
 # --------LAMP stack installation------
 
 apt update
-apt install -y apache2 php libapache2-mod-php php8.4-mysql mariadb-server unzip
+apt install -y apache2 php libapache2-mod-php php-mysql mariadb-server unzip
 
 #--------enable services-------
 
