@@ -1,9 +1,15 @@
 #!/bin/bash
 set -e
 
-Exam_User="examsadmin"
-Exam_pswd="letmein"
+# Credentials must match the Stage 2 handoff (/root/stage3_handoff.txt on Stage 2)
+Exam_User="exam_reader"
+Exam_pswd="CampusGrades2026!"
 Flag_Content="FLAG{lateral_movement_credential_reuse_success}"
+
+# SSH is the lateral-movement entry point from Stage 2
+apt-get update && apt-get install -y openssh-server
+systemctl enable ssh
+systemctl start ssh
 
 useradd -m "$Exam_User"
 echo "$Exam_User:$Exam_pswd" | chpasswd
