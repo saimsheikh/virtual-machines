@@ -1,6 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
+# SUASecLab Stage 1 - OpenSIS-Classic (initial access)
+#
+# Vulnerability: CVE-2024-51211 - unauthenticated SQL injection in
+# OpenSIS-Classic v9.1 via resetuserinfo.php.
+# The pinned commit below (OPENSIS_COMMIT) is v9.1, so the vulnerable code
+# is present and intentionally left unpatched.
+#
+# Flag placement: the Stage 1 flag is stored in the staff_portal_secret
+# table of the opensis database, so it is earned by exploiting the SQLi.
+# It is also written to /tmp/flags.txt for the lab's flag collection.
+
 # Initialize SUASecLab Stage 1 flag
 STAGE1_FLAG="FLAG{opensis_stage1_initial_access}"
 
@@ -143,6 +154,15 @@ php /tmp/opensis-init.php
 
 echo "[OpenSIS] Importing database triggers..."
 mariadb "$DB_NAME" < "$OPENSIS_DIR/install/OpensisTriggerMysqlInc.sql"
+
+echo "[OpenSIS] Planting Stage 1 flag in database (retrievable via CVE-2024-51211 SQLi)..."
+mariadb "$DB_NAME" <<SQL
+CREATE TABLE IF NOT EXISTS staff_portal_secret (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    access_code VARCHAR(128)
+);
+INSERT INTO staff_portal_secret (access_code) VALUES ('${STAGE1_FLAG}');
+SQL
 
 echo "[OpenSIS] Configuring Apache..."
 
