@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-Exam_User="examsadmin"
-Exam_pswd="letmein"
+Exam_User="exam_reader"
+Exam_pswd="CampusGrades2026!"
 Flag_Content="FLAG{lateral_movement_credential_reuse_success}"
 
 useradd -m "$Exam_User"
