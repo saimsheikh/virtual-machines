@@ -44,4 +44,5 @@ mariadb $DB_NAME < /var/www/html/sql/FINAL.sql
 sed -i "s/\$username = \"root\";/\$username = \"$DB_USER\";/" /var/www/html/includes/connection.php
 sed -i "s/\$password = \"\";/\$password = \"$DB_PSWD\";/" /var/www/html/includes/connection.php
 sed -i "s/\$database = \"FINAL\";/\$database = \"$DB_NAME\";/" /var/www/html/includes/connection.php
+echo "FLAG{sql_injection_admin_bypass_success}" >> /tmp/flags.txt
 echo "Result portal setup complete."
