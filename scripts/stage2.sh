@@ -5,9 +5,12 @@ echo "[*] updating apt and installing build tools..."
 apt-get update
 apt-get install -y build-essential python3 ca-certificates
 
-# user and root flags
-USER_FLAG="suasploitable-uLDRL3YmPE8betjWlIyz"
-ROOT_FLAG="suasploitable-04AmU7e81GcDaijZVh23"
+# user and root flags, generated randomly at build time
+gen_flag() {
+  python3 -c 'import secrets, string; chars = string.ascii_letters + string.digits; print("suasploitable-" + "".join(secrets.choice(chars) for _ in range(20)))'
+}
+USER_FLAG="$(gen_flag)"
+ROOT_FLAG="$(gen_flag)"
 
 echo "$USER_FLAG" > /home/laboratory/user.txt
 chown laboratory:laboratory /home/laboratory/user.txt
@@ -29,8 +32,9 @@ chmod 0600 /root/stage3_handoff.txt
 rm -f /etc/sudoers.d/laboratory
 gpasswd -d laboratory sudo 2>/dev/null || true
 
-# build small SUID pkexec binary for lab privesc
-cat <<'EOT' > /tmp/pkexec_lab.c
+# build the intentionally insecure SUID-root helper (privesc lab)
+# it runs any command it is given as root, with no authentication or validation
+cat <<'EOT' > /tmp/backup_helper.c
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,19 +56,15 @@ int main(int argc, char **argv) {
 }
 EOT
 
-gcc -O2 /tmp/pkexec_lab.c -o /usr/local/bin/pkexec
-chown root:root /usr/local/bin/pkexec
-chmod 4755 /usr/local/bin/pkexec
-rm -f /tmp/pkexec_lab.c
+gcc -O2 /tmp/backup_helper.c -o /usr/local/bin/backup-helper
+chown root:root /usr/local/bin/backup-helper
+chmod 4755 /usr/local/bin/backup-helper
+rm -f /tmp/backup_helper.c
 
-# save flags and handoff info to /tmp/flags.txt
-cat <<EOT > /tmp/flags.txt
-VM: Stage 2 Privilege Escalation (Debian 13)
-Low-Priv User: laboratory
-User Flag (/home/laboratory/user.txt): $USER_FLAG
-Root Flag (/root/root.txt): $ROOT_FLAG
-Stage 3 Handoff Creds (/root/stage3_handoff.txt): user=exam_reader / pass=CampusGrades2026!
-EOT
+# save both flags to /tmp/flags.txt (downloaded by packer as the answer key)
+: > /tmp/flags.txt
+echo "$USER_FLAG" >> /tmp/flags.txt
+echo "$ROOT_FLAG" >> /tmp/flags.txt
 chmod 0644 /tmp/flags.txt
 
 echo "[+] stage 2 setup done"
