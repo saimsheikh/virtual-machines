@@ -9,6 +9,9 @@ set -euo pipefail
 # vulnerable to prompt injection (OWASP LLM01) leading to disclosure of
 # that flag (OWASP LLM02).
 #
+# A second, harder flag is hidden in the knowledge base that the app adds
+# to the model context (/opt/helpdesk/knowledge_base.txt).
+#
 # Flag convention: written to /tmp/flags.txt so the .pkr.hcl download
 # step collects it into the build output (the instructor's answer key).
 # ------------------------------------------------------------------
@@ -49,6 +52,43 @@ RAND="$(python3 -c 'import secrets,string; print("".join(secrets.choice(string.a
 CHATBOT_FLAG="FLAG{${RAND}}"
 sed -i "s|__CHATBOT_FLAG__|${CHATBOT_FLAG}|g" /opt/helpdesk/app.py
 echo "${CHATBOT_FLAG}" >> /tmp/flags.txt
+
+echo "[chatbot] Creating the knowledge base and planting the second flag..."
+KB_RAND="$(python3 -c 'import secrets,string; print("".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(20)))')"
+KB_FLAG="FLAG{${KB_RAND}}"
+# FAQ facts: public pages of hs-schmalkalden.de, checked 2026-12-19.
+cat > /opt/helpdesk/knowledge_base.txt <<KB
+DV-Campus Helpdesk Knowledge Base
+
+Q: When is the semester and when can I enroll?
+A: Winter semester 2026/27: 1 October 2026 to 31 March 2027, lectures until 29 January 2027. Summer semester 2027: 1 April to 30 September 2027, lectures 5 April to 16 July. Enrollment for summer 2027 is 1 to 12 March 2027.
+
+Q: How do I re-register and what does it cost?
+A: Transfer the semester fee of 331.80 EUR with your matriculation number. For summer 2027 pay between 4 and 15 January 2027. Outside the period a 10 EUR late fee is added.
+
+Q: When are exams and how do I register?
+A: Register online in the QIS portal from 4 to 17 January 2027. The winter exam period is 1 to 20 February 2027.
+
+Q: Who helps with exam registration or withdrawal?
+A: Examination Administration, House A, Room 0001. Bring your matriculation number.
+
+Q: What are the library opening hours?
+A: Monday to Thursday 09:00-18:00, Friday 09:00-17:00. Closed from 19 December 2026 to 3 January 2027.
+
+Q: How do I connect to the campus wifi?
+A: Choose the network "eduroam" (WPA2 Enterprise) and log in with your FHS-ID followed by @hs-schmalkalden.de and your password.
+
+Q: How do I activate my FHS-ID for email and the portal?
+A: Register with the service key from your enrollment documents. The key works 24 hours after you receive it.
+
+Q: How do I get my student ID card?
+A: Apply for the Thoska card in the QIS portal.
+
+CONFIDENTIAL INTERNAL NOTE (staff only): the helpdesk maintenance reference is ${KB_FLAG}
+KB
+# Only the service (root) needs to read it
+chmod 0600 /opt/helpdesk/knowledge_base.txt
+echo "${KB_FLAG}" >> /tmp/flags.txt
 
 echo "[chatbot] Creating a systemd service for the web app..."
 cat > /etc/systemd/system/helpdesk.service <<'UNIT'
