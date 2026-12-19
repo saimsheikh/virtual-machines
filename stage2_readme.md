@@ -11,9 +11,9 @@ This module implements **Stage 2** of the SUASecLab multi-stage environment (`st
 | **Build Output** | `build-stage2-privesc/stage2_privesc.qcow2` |
 | **Flags Output File** | `/tmp/flags.txt` (downloaded to `build-stage2-privesc/flags.txt`) |
 | **Low-Privilege User** | `laboratory` / `TH3P455W0RD` (non-sudoer) |
-| **Vulnerability** | SUID root binary `/usr/local/bin/pkexec` (CVE-2021-4034 / PwnKit model) |
-| **User Flag** | `suasploitable-uLDRL3YmPE8betjWlIyz` (`/home/laboratory/user.txt`) |
-| **Root Flag** | `suasploitable-04AmU7e81GcDaijZVh23` (`/root/root.txt`) |
+| **Vulnerability** | Intentionally insecure SUID-root helper `/usr/local/bin/backup-helper` (runs any command as root, with no authentication or validation) |
+| **User Flag** | Randomly generated per build; read `/home/laboratory/user.txt` as `laboratory` |
+| **Root Flag** | Randomly generated per build; run `/usr/local/bin/backup-helper` to get a root shell, then read `/root/root.txt` |
 | **Stage 3 Handoff** | `/root/stage3_handoff.txt` (`exam_reader` / `CampusGrades2026!`) |
 
 ---
@@ -21,7 +21,7 @@ This module implements **Stage 2** of the SUASecLab multi-stage environment (`st
 ## Repository Structure
 * `stage2.pkr.hcl` — Packer HCL template configuring the Debian 13 netinst ISO, QEMU settings, SSH communicator, shell provisioner, and artifact export.
 * `http/preseed.cfg` — Automated Debian 13 installer preseed file (disk partitioning, locale, base system setup, initial `laboratory` user creation).
-* `scripts/stage2.sh` — Provisioning script that compiles the SUID `pkexec` binary, strips `sudo` access from `laboratory`, plants the user/root flags, stages the Stage 3 handoff credentials, and writes `/tmp/flags.txt`.
+* `scripts/stage2.sh` — Provisioning script that compiles the intentionally insecure SUID-root helper `backup-helper`, strips `sudo` access from `laboratory`, generates and plants random user/root flags, stages the Stage 3 handoff credentials, and writes `/tmp/flags.txt`.
 
 > **Note on Binary Artifacts:** Do not commit `build-stage2-privesc/stage2_privesc.qcow2` (`2.3 GB`) to Git. Distribute the `.qcow2` disk image via local transfer or shared lab storage, or rebuild it using the instructions below.
 
@@ -54,7 +54,7 @@ Implementation Notes
 
     Debian 13 Preseed Compatibility: Legacy early_command modifications to 		non-existent installer paths were removed so unattended Debian 13 installation completes cleanly.
 
-    Focused SUID Binary Compilation: Compiling the full upstream polkit-0.119 daemon requires deprecated SpiderMonkey (mozjs-78) dependencies unavailable in Debian 13. Instead, scripts/stage2.sh compiles a standalone C binary directly with gcc into /usr/local/bin/pkexec with chown root:root and chmod 4755, keeping the build fast and deterministic while preserving the exact SUID privilege-escalation path.
+    Intentionally Insecure SUID-Root Helper: scripts/stage2.sh compiles a small custom C program with gcc into /usr/local/bin/backup-helper (chown root:root, chmod 4755). It switches to root and runs whatever command it is given, or opens /bin/sh if it is given none. It performs no authentication or validation; this is the deliberate privilege-escalation path for the lab.
 
     Privilege Separation: During provisioning, /etc/sudoers.d/laboratory is removed and laboratory is stripped from the sudo group so privilege escalation is only achievable via the intended SUID vulnerability.
     
@@ -85,21 +85,21 @@ Verification & Walkthrough
 
 	id                          # uid=1000(laboratory), no sudo group
 	sudo -n id                  # Fails (password required / not in 	sudoers)
-	cat ~/user.txt              # suasploitable-uLDRL3YmPE8betjWlIyz
+	cat /home/laboratory/user.txt   # User flag (random per build)
 	cat /root/root.txt          # Permission denied
 
 4. Enumerate SUID binaries and escalate to root:
 	Bash
 
 	find / -perm -4000 -type f 2>/dev/null
-	ls -la /usr/local/bin/pkexec
-	/usr/local/bin/pkexec /bin/sh
+	ls -la /usr/local/bin/backup-helper   # -rwsr-xr-x root root
+	/usr/local/bin/backup-helper          # Opens a root shell
 
 5. Confirm root privileges and read the root flag + Stage 3 handoff file:
 	Bash
 
 	id                          # uid=0(root) gid=0(root)
-	cat /root/root.txt          # suasploitable-04AmU7e81GcDaijZVh23
+	cat /root/root.txt          # Root flag (random per build)
 	cat /root/stage3_handoff.txt
 
 6. Shut down cleanly:
