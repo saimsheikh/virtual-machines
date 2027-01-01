@@ -155,13 +155,23 @@ php /tmp/opensis-init.php
 echo "[OpenSIS] Importing database triggers..."
 mariadb "$DB_NAME" < "$OPENSIS_DIR/install/OpensisTriggerMysqlInc.sql"
 
-echo "[OpenSIS] Planting Stage 1 flag in database (retrievable via CVE-2024-51211 SQLi)..."
+echo "[OpenSIS] Planting Stage 1 flag + Stage 2 handoff creds in database (retrievable via CVE-2024-51211 SQLi)..."
+
 mariadb "$DB_NAME" <<SQL
 CREATE TABLE IF NOT EXISTS staff_portal_secret (
     id INT PRIMARY KEY AUTO_INCREMENT,
     access_code VARCHAR(128)
 );
 INSERT INTO staff_portal_secret (access_code) VALUES ('${STAGE1_FLAG}');
+
+CREATE TABLE IF NOT EXISTS it_admin_notes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(128),
+    note  TEXT
+);
+INSERT INTO it_admin_notes (title, note) VALUES
+  ('Maintenance / backup server access',
+   'Backup & maintenance host is reachable over SSH. Service login -> user: laboratory  password: TH3P455W0RD  (temporary creds, rotate after the exam-server migration).');
 SQL
 
 echo "[OpenSIS] Configuring Apache..."
@@ -191,12 +201,7 @@ systemctl restart apache2
 
 echo "[OpenSIS] Apache configuration complete."
 
-# --- Lab networking: interface-agnostic DHCP (makes the one-file build reproducible) ---
-# The Debian installer hard-codes the NIC name seen at install time. Under the lab's
-# libvirt domain the NIC can appear under a different name (e.g. ens4), so the ifupdown
-# stanza never brings it up and the VM boots with no network. Hand every ethernet
-# interface to systemd-networkd via a wildcard match so any en* device gets DHCP on boot.
-# systemd-networkd performs DHCP itself, so no separate dhcp-client package is needed.
+
 cat > /etc/network/interfaces <<'NETEOF'
 auto lo
 iface lo inet loopback
