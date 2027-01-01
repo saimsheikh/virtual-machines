@@ -63,8 +63,9 @@ mkdir -p "$OUT_DIR"
 echo "[*] Installing the QEMU Packer plugin..."
 packer init qemu-plugin.pkr.hcl
 
-# Dependencies + CA (the repo needs these before building)
-[[ -x ./download-dependencies.sh ]] && ./download-dependencies.sh || true
+# CA certs the repo expects before building.
+# (download-dependencies.sh is intentionally NOT called: it fetches the Contiki/IoT
+#  toolchains — Java, Ant, ARM/MSP GCC, ActiveMQ — which the DV-Campus VMs never use.)
 if [[ -d files/ca && ! -f files/ca/suaseclab_ca.crt ]]; then ( cd files/ca && ./ca.sh ) || true; fi
 
 # ---- 1. build every VM --------------------------------------------
